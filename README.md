@@ -1,152 +1,134 @@
-# EdgeFit - AI-Powered Fitness Platform
+# EdgeFit
 
-EdgeFit is a cutting-edge fitness platform that combines artificial intelligence with personalized fitness tracking to help users achieve their health and wellness goals. The platform offers a comprehensive suite of features powered by advanced machine learning models and a modern tech stack.
+EdgeFit is a two-part fitness app:
 
-## 🌟 Key Features
+- a Next.js frontend in [`Edgefit/`](./Edgefit)
+- a FastAPI backend in [`backend/`](./backend)
 
-- **AI-Powered Workout Recommendations**: Personalized exercise routines generated using machine learning models trained on extensive fitness data
-- **Smart Nutrition Planning**: Customized meal plans and dietary recommendations based on user profiles and goals
-- **Real-time Progress Tracking**: Advanced analytics and visualization of fitness metrics and achievements
-- **Intelligent Chatbot Assistant**: AI-driven chatbot for instant fitness and nutrition guidance
-- **User Authentication**: Secure login and profile management system
-- **Responsive Design**: Seamless experience across all devices with a modern, intuitive interface
+The current implementation is centered on four user-facing flows:
 
-## 🛠️ Tech Stack
+- account creation and sign-in
+- a protected dashboard
+- two protected AI chat surfaces
+- a contact/support form powered by EmailJS
+
+## Current State
+
+This repo now works like this:
+
+- the browser talks to Next.js route handlers under `/api/*`
+- those route handlers forward auth and chat requests to FastAPI using `BACKEND_API_URL`
+- the login route stores the JWT in an HttpOnly cookie named `edgefit_session`
+- protected pages check the cookie through `/api/auth/session`
+- the chat experience sends prompts to Groq through FastAPI and stores each exchange in MongoDB
+- the contact form sends mail directly from the browser with EmailJS
+
+## Key Files
 
 ### Frontend
-- **Framework**: Next.js 15 with React 19
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS with custom animations
-- **UI Components**: 
-  - shadcn/ui components
-  - Radix UI primitives
-  - Custom components
-- **State Management**: React Hook Form with Zod validation
-- **Data Visualization**: Recharts
-- **Icons**: Lucide React & React Icons
-- **Notifications**: React Hot Toast & Sonner
+
+- [`Edgefit/app/layout.tsx`](./Edgefit/app/layout.tsx) sets the global font, theme provider, and toast container
+- [`Edgefit/app/page.tsx`](./Edgefit/app/page.tsx) is the marketing home page
+- [`Edgefit/app/login/page.tsx`](./Edgefit/app/login/page.tsx) and [`Edgefit/app/signup/page.tsx`](./Edgefit/app/signup/page.tsx) handle account access
+- [`Edgefit/app/dashboard/page.tsx`](./Edgefit/app/dashboard/page.tsx) is the protected landing page after login
+- [`Edgefit/app/chat/page.tsx`](./Edgefit/app/chat/page.tsx) and [`Edgefit/app/llm-interaction/page.tsx`](./Edgefit/app/llm-interaction/page.tsx) are the protected AI surfaces
+- [`Edgefit/app/contact/page.tsx`](./Edgefit/app/contact/page.tsx) renders the support page and embeds the email form
+- [`Edgefit/components/chat/ChatWorkspace.tsx`](./Edgefit/components/chat/ChatWorkspace.tsx) is the shared shell for both AI surfaces
+- [`Edgefit/components/ContactForm.tsx`](./Edgefit/components/ContactForm.tsx) submits the support form through EmailJS
+- [`Edgefit/lib/auth-client.ts`](./Edgefit/lib/auth-client.ts) wraps the browser calls to `/api/auth/*` and `/api/llm/chat`
+- [`Edgefit/lib/use-protected-session.ts`](./Edgefit/lib/use-protected-session.ts) protects authenticated routes
 
 ### Backend
-- **Framework**: FastAPI (Python)
-- **Database**: Custom database implementation
-- **Authentication**: JWT-based auth system
-- **AI Integration**: Custom LLM models for fitness recommendations
-- **API**: RESTful architecture with CORS support
 
-### Development Tools
-- **Build Tool**: Next.js
-- **Package Manager**: npm/yarn
-- **Linting**: ESLint
-- **Type Checking**: TypeScript
-- **Version Control**: Git
+- [`backend/main.py`](./backend/main.py) starts FastAPI, enables CORS, and registers the routers
+- [`backend/auth.py`](./backend/auth.py) handles registration, login, session lookup, logout, and JWT verification
+- [`backend/chatbot.py`](./backend/chatbot.py) sends prompts to Groq and stores the result in MongoDB
+- [`backend/database.py`](./backend/database.py) initializes MongoDB and collections
+- [`backend/config.py`](./backend/config.py) reads and validates environment variables
+- [`backend/utils.py`](./backend/utils.py) hashes passwords and verifies both PBKDF2 and legacy bcrypt hashes
 
-## 🚀 Getting Started
+### Data
+
+- [`dailyActivity_merged.csv`](./dailyActivity_merged.csv) is loaded by the backend at startup and summarized for the LLM prompt
+
+## Tech Stack
+
+- Frontend: Next.js 15.2.4, React 19, TypeScript, Tailwind CSS, shadcn/ui, Radix UI, Lucide React, React Hot Toast
+- Backend: FastAPI, Pydantic, Motor, PyJWT, Passlib, bcrypt, Pandas, Groq, python-dotenv
+- Storage: MongoDB
+- External services: Groq for LLM output, EmailJS for the contact form
+
+## Setup
 
 ### Prerequisites
 
-- Node.js (v18 or higher)
+- Node.js 18+
 - Python 3.8+
-- npm or yarn
-- Git
+- npm
+- MongoDB connection string
+- Groq API key
+- EmailJS credentials for the contact form
 
-### Installation
+### Frontend Environment
 
-1. Clone the repository:
-```bash
-git clone https://github.com/Sarvesh0906/Edgefit
-cd edgefit
+[`Edgefit/.env.example`](./Edgefit/.env.example) currently contains:
+
+```env
+BACKEND_API_URL=http://localhost:8000
+NEXT_PUBLIC_SERVICE_ID=your_emailjs_service_id
+NEXT_PUBLIC_TEMPLATE_ID=your_emailjs_template_id
+NEXT_PUBLIC_PUBLIC_KEY=your_emailjs_public_key
 ```
 
-2. Install frontend dependencies:
+### Backend Environment
+
+[`backend/.env.example`](./backend/.env.example) currently contains:
+
+```env
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+CORS_ALLOW_ORIGINS=http://localhost:3000
+GROQ_API_KEY=your_groq_api_key
+HOST=0.0.0.0
+JWT_SECRET_KEY=replace_with_a_long_random_secret
+MONGODB_DB_NAME=edgefit
+MONGODB_URL=your_mongodb_connection_string
+PORT=8000
+```
+
+### Install and Run
+
+Frontend:
+
 ```bash
 cd Edgefit
 npm install
-```
-
-3. Install backend dependencies:
-```bash
-cd ../backend
-pip install -r requirements.txt
-```
-
-4. Set up environment variables:
-   - Create `.env` files in both frontend and backend directories
-   - Configure necessary API keys and database credentials
-
-5. Start the development servers:
-
-Frontend:
-```bash
-cd Edgefit
 npm run dev
 ```
 
 Backend:
+
 ```bash
 cd backend
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
 python main.py
 ```
 
-6. Access the application:
-   - Frontend: http://localhost:3000
-   - Backend API: http://localhost:8000
+The default local URLs are:
 
-## 📁 Project Structure
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:8000`
 
-```
-├── Edgefit/              # Frontend application
-│   ├── app/              # Next.js app directory
-│   ├── components/       # Reusable UI components
-│   ├── lib/              # Utility functions
-│   └── public/           # Static assets
-│
-├── backend/              # Backend application
-│   ├── main.py           # FastAPI application
-│   ├── auth.py           # Authentication logic
-│   ├── chatbot.py        # AI chatbot implementation
-│   ├── database.py       # Database operations
-│   ├── models.py         # Data models
-|   └── utils.py          # Utility Functions
-│
-└── data/                 # ML model training data
-    ├── dailyActivity_merged.csv
-    ├── data_cleaning.ipynb
-    └── llm_model.ipynb
-```
+## How the App Fits Together
 
-## 🎨 Design System
+1. A user signs up or logs in through the Next.js pages.
+2. The browser sends requests to `/api/auth/*`.
+3. The Next.js route handlers forward those requests to FastAPI.
+4. The backend creates or verifies JWTs and stores users in MongoDB.
+5. The login route sets `edgefit_session` as an HttpOnly cookie.
+6. Protected pages use the cookie to call `/api/auth/session` before showing the UI.
+7. Chat prompts go through `/api/llm/chat`, which forwards to `/bot/chat/` on FastAPI.
+8. FastAPI sends the prompt plus a cached dataset summary to Groq, stores the exchange in MongoDB, and returns the generated text.
+9. The contact page sends email directly from the browser with EmailJS.
 
-The application uses a modern, accessible design system with:
-
-- **Color Palette**:
-  - Primary: #04BF62 (Brand Green)
-  - Secondary: #3EC381 (Brand Accent)
-  - Background: #E6F0DC (Brand Light)
-  - Text: #1C2A18 (Brand Dark)
-  - Accent: #6EEA8E (Success)
-  - Warning: #FF9900
-  - Neutral: #D9E0E2
-
-- **Typography**: Modern, readable font stack
-- **Components**: Consistent, accessible UI components
-- **Animations**: Smooth, performant transitions
-
-## 🔧 Available Scripts
-
-- `npm run dev` - Start frontend development server
-- `npm run build` - Build frontend for production
-- `npm run start` - Start production frontend server
-- `npm run lint` - Run ESLint
-- `python main.py` - Start backend server
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-Built with ❤️ by the EdgeFit Team

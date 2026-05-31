@@ -3,7 +3,8 @@ uvicorn
 pydantic
 pandas
 pyjwt
-passlib[bcrypt]
+passlib
+bcrypt
 motor
 python-dotenv
 groq

@@ -1,3 +1,5 @@
+"use client"
+
 import React, { useState, useRef } from 'react';
 import Link from 'next/link';
 import emailjs from '@emailjs/browser';
@@ -12,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 const ContactForm = () => {
   const formRef = useRef<HTMLFormElement>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [submittedAt, setSubmittedAt] = useState("");
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -63,6 +66,7 @@ const ContactForm = () => {
     }
 
     setIsLoading(true);
+    setSubmittedAt(getCurrentTime());
 
     try {
       await emailjs.sendForm(
@@ -98,15 +102,15 @@ const ContactForm = () => {
   };
 
   return (
-    <div className="bg-white p-8 rounded-2xl shadow-lg border border-neutral-gray/20">
-      <div className="mb-8">
-        <h2 className="text-3xl font-bold text-brand-green mb-3">Get In Touch</h2>
-        <p className="text-brand-dark/70">
+    <div className="rounded-[2rem] border border-brand-accent/15 bg-white/90 p-6 shadow-2xl shadow-brand-dark/5 backdrop-blur-sm sm:p-8">
+      <div className="mb-4">
+        <h2 className="mb-2 text-3xl font-bold text-brand-dark">Get In Touch</h2>
+        <p className="text-brand-dark/70 text-sm">
           Ready to start your personalized fitness journey? Our AI-powered platform is here to help you achieve your goals.
         </p>
       </div>
 
-      <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
         <input 
           type="hidden" 
           name="inquiryType" 
@@ -115,7 +119,7 @@ const ContactForm = () => {
         <input 
           type="hidden" 
           name="time" 
-          value={getCurrentTime()} 
+          value={submittedAt} 
         />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
@@ -131,7 +135,7 @@ const ContactForm = () => {
               onChange={(e) => handleInputChange('name', e.target.value)}
               placeholder="Enter your full name"
               required
-              className="border-neutral-gray"
+              className="border-brand-accent/20 bg-white/90"
             />
           </div>
 
@@ -148,7 +152,7 @@ const ContactForm = () => {
               onChange={(e) => handleInputChange('email', e.target.value)}
               placeholder="your.email@example.com"
               required
-              className="border-neutral-gray"
+              className="border-brand-accent/20 bg-white/90"
             />
           </div>
         </div>
@@ -166,7 +170,7 @@ const ContactForm = () => {
               value={formData.phone}
               onChange={(e) => handleInputChange('phone', e.target.value)}
               placeholder="(555) 123-4567"
-              className="border-neutral-gray"
+              className="border-brand-accent/20 bg-white/90"
             />
           </div>
 
@@ -176,7 +180,7 @@ const ContactForm = () => {
               onValueChange={(value) => handleInputChange('inquiryType', value)}
               value={formData.inquiryType}
             >
-              <SelectTrigger className="border-neutral-gray">
+              <SelectTrigger className="border-brand-accent/20 bg-white/90">
                 <SelectValue placeholder="Select inquiry type" />
               </SelectTrigger>
               <SelectContent>
@@ -204,21 +208,21 @@ const ContactForm = () => {
             placeholder="Tell us about your fitness goals, current activity level, or any specific questions you have..."
             rows={5}
             required
-            className="border-neutral-gray resize-none"
+            className="resize-none border-brand-accent/20 bg-white/90"
           />
         </div>
 
         <Button
           type="submit"
           disabled={isLoading || !isFormValid()}
-          className="w-full bg-brand-green hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full bg-brand-green py-6 text-base font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isLoading ? 'Sending...' : 'Send Message'}
         </Button>
       </form>
 
-      <div className="mt-8 border-t border-neutral-gray/30 flex justify-between">
-        <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-4 text-sm text-brand-dark/70">
+      <div className="mt-8 flex flex-col gap-4 border-t border-brand-accent/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 text-sm text-brand-dark/70 sm:flex-row lg:flex-col xl:flex-row">
           <div className="flex items-center gap-2">
             <Mail className="w-4 h-4 text-brand-accent" />
             <span>support@aifitness.com</span>
@@ -231,8 +235,8 @@ const ContactForm = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" className="text-brand-dark hover:bg-brand-dark hover:text-white font-semibold transition-all duration-300">
-            <Link href="/" className="flex gap-2 items-center justify-center">
+          <Button asChild variant="outline" className="border-brand-dark/15 font-semibold text-brand-dark transition-all duration-300 hover:bg-brand-dark hover:text-white">
+            <Link href="/" className="flex items-center justify-center gap-2">
               <ArrowLeft className="h-4 w-4" />
               Home
             </Link>

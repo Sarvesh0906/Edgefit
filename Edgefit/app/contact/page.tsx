@@ -1,67 +1,50 @@
-"use client";
+import Link from "next/link"
+import { ArrowLeft, Mail, MessageSquare, Phone } from "lucide-react"
 
-import { useState, useEffect } from 'react';
-import ContactForm from '@/components/ContactForm';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
+import ContactForm from "@/components/ContactForm"
+import { Button } from "@/components/ui/button"
+import { BackButton } from "@/components/BackButton";
 
-const Contact = () => {
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // Simulate loading data
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (isLoading) {
-    return <LoadingSpinner fullScreen text="Loading contact information..." />;
-  }
-
+export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-brand-light">
-      <div className="flex flex-col lg:flex-row min-h-screen">
-        {/* Image Section - Hidden on mobile */} 
-        <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-green/20 to-brand-accent/20 z-10"></div>
-          <img
-            src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&h=1200&fit=crop&crop=center"
-            alt="Person using laptop for fitness planning"
-            className="w-full h-screen object-cover"
-          />
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50">
-            <div className="text-center text-white p-8">
-              <h1 className="text-5xl font-bold mb-8 drop-shadow-lg">
-                Your AI Fitness Journey Starts Here
+    <div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(42,157,143,0.1),transparent_28%),radial-gradient(circle_at_top_right,rgba(92,184,92,0.08),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7fbf7_100%)]">
+      <div className="container mx-auto px-4 py-6 sm:px-6 lg:py-16 mb-6">
+        <div className="grid items-start gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="space-y-8">
+            <div className="max-w-2xl space-y-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-brand-green/15 bg-white px-4 py-2 text-sm font-medium text-brand-green shadow-sm">
+                <MessageSquare className="h-4 w-4" />
+                Support
+              </div>
+              <h1 className="text-4xl font-bold tracking-tight text-brand-dark md:text-5xl">
+                Need help with EdgeFit?
               </h1>
-              <p className="text-xl drop-shadow-lg italic w-[80%] mx-auto">
-                Personalized workout plans, nutrition advice, and fitness tracking powered by advanced AI technology.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Form Section */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12">
-          <div className="w-full max-w-2xl">
-            {/* Mobile header */}
-            <div className="lg:hidden text-center mb-8">
-              <h1 className="text-3xl font-bold text-brand-dark mb-4">
-                Contact Our AI Fitness Team
-              </h1>
-              <p className="text-brand-dark/70">
-                Get personalized support for your fitness journey
+              <p className="text-lg leading-8 text-brand-dark/70">
+                Send us a message if you need help with your account, workout plans, nutrition guidance, or the AI assistant experience.
               </p>
             </div>
 
-            <ContactForm />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-[1.75rem] border border-brand-accent/15 bg-white/90 p-6 shadow-lg shadow-brand-dark/5 backdrop-blur-sm px-8">
+                <div className="flex gap-4 items-center">
+                  <Mail className="h-5 w-5 text-brand-green" />
+                  <h2 className="text-lg font-semibold text-brand-dark">Email</h2>
+                </div>
+                <p className="mt-2 text-sm text-brand-dark/70">support@aifitness.com</p>
+              </div>
+              <div className="rounded-[1.75rem] border border-brand-accent/15 bg-white/90 p-6 shadow-lg shadow-brand-dark/5 backdrop-blur-sm px-8">
+                <div className="flex gap-4 items-center">
+                  <Phone className="h-5 w-5 text-brand-green" />
+                  <h2 className="text-lg font-semibold text-brand-dark">Phone</h2>
+                </div>
+                <p className="mt-2 text-sm text-brand-dark/70">+1 (555) 123-FLEX</p>
+              </div>
+            </div>
           </div>
+
+          <ContactForm />
         </div>
       </div>
     </div>
-  );
-};
-
-export default Contact;
+  )
+}

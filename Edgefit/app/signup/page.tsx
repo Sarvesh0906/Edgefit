@@ -6,6 +6,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Dumbbell, Eye, EyeOff } from "lucide-react"
 import { toast } from "react-hot-toast"
+
+import { register, ApiError } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -31,29 +33,30 @@ export default function SignupPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [name]: value,
-    })
-    // Clear error when user starts typing
+    }))
+
     if (errors[name]) {
-      setErrors({
-        ...errors,
+      setErrors((prev) => ({
+        ...prev,
         [name]: "",
-      })
+      }))
     }
   }
 
   const handleCheckboxChange = (checked: boolean) => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       agreeTerms: checked,
-    })
+    }))
+
     if (errors.agreeTerms) {
-      setErrors({
-        ...errors,
+      setErrors((prev) => ({
+        ...prev,
         agreeTerms: "",
-      })
+      }))
     }
   }
 
@@ -106,132 +109,139 @@ export default function SignupPage() {
     setIsLoading(true)
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/register`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: formData.username,
-          email: formData.email,
-          full_name: formData.full_name,
-          password: formData.password,
-        }),
+      await register({
+        username: formData.username,
+        email: formData.email,
+        full_name: formData.full_name,
+        password: formData.password,
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        // Handle specific backend errors
-        if (data.detail) {
-          if (typeof data.detail === 'string') {
-            // Handle single error message
-            if (data.detail.toLowerCase().includes('username')) {
-              setErrors({ username: 'Username is already taken' })
-            } else if (data.detail.toLowerCase().includes('email')) {
-              setErrors({ email: 'Email is already registered' })
-            } else {
-              setErrors({ general: data.detail })
-            }
-          } else if (Array.isArray(data.detail)) {
-            // Handle multiple error messages
-            const newErrors: { [key: string]: string } = {}
-            data.detail.forEach((error: any) => {
-              if (error.loc && error.loc[1]) {
-                const field = error.loc[1]
-                newErrors[field] = error.msg
-              }
-            })
-            setErrors(newErrors)
-          }
-        }
-        throw new Error(data.detail || "Registration failed")
-      }
-
-      // Store token and user data
-      localStorage.setItem("token", data.access_token)
-      localStorage.setItem("user", JSON.stringify(data.user))
-
-      toast.success("Registration successful!")
+      toast.success("Registration successful! Please sign in.")
       router.push("/login")
-    } catch (error: any) {
+    } catch (error) {
       console.error("Registration error:", error)
-      if (!error.message?.includes("Registration failed")) {
-        toast.error(error instanceof Error ? error.message : "Registration failed")
+
+      if (error instanceof ApiError) {
+        if (error.status === 400) {
+          const message = error.message.toLowerCase()
+          if (message.includes("username")) {
+            setErrors({ username: error.message })
+          } else if (message.includes("email")) {
+            setErrors({ email: error.message })
+          } else {
+            setErrors({ general: error.message })
+          }
+          toast.error(error.message)
+          return
+        }
+
+        toast.error(error.message)
+        return
       }
+
+      toast.error("Registration failed")
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-brand-light">
-      <div className="flex flex-col lg:flex-row min-h-screen">
-        {/* Image Section - Hidden on mobile */}
-        <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-green/20 to-brand-accent/20 z-10"></div>
+    <div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(42,157,143,0.12),transparent_28%),radial-gradient(circle_at_top_right,rgba(92,184,92,0.1),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7fbf7_100%)]">
+      <div className="flex min-h-dvh flex-col lg:flex-row">
+
+        <div className="fixed top-6 left-8 z-50 hidden lg:block">
+          <BackButton href="/" text="Back to Home" />
+        </div>
+
+        <div className="relative hidden overflow-hidden border-r border-white/10 bg-brand-dark lg:flex lg:w-1/2">
           <img
-            src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800&h=1200&fit=crop&crop=center"
+            src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=1200&h=1600&fit=crop&crop=center"
             alt="Person starting their fitness journey"
-            className="w-full h-screen object-cover"
+            className="h-dvh w-full object-cover opacity-70"
           />
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50">
-            <div className="text-center text-white p-8">
-              <h1 className="text-5xl font-bold mb-8 drop-shadow-lg">
-                Start Your Fitness Journey
-              </h1>
-              <p className="text-xl drop-shadow-lg italic w-[80%] mx-auto">
-                Join EdgeFit today and experience personalized AI-powered workouts and nutrition plans.
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-green/35 via-black/35 to-brand-dark/80" />
+          <div className="absolute inset-0 z-20 flex items-center justify-center p-12">
+            <div className="max-w-xl rounded-[2rem] border border-white/15 bg-white/10 p-8 text-center text-white shadow-2xl backdrop-blur-md">
+              <div className="mb-5 inline-flex rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium">
+                Start strong
+              </div>
+              <h1 className="text-5xl font-bold tracking-tight drop-shadow-lg">Start your fitness journey</h1>
+              <p className="mt-5 text-lg leading-8 text-white/85">
+                Join EdgeFit and keep every workout, meal, and check-in in one calm, focused place.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Form Section */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center py-6 px-12 md:px-16 xl:px-10">
-          <div className="w-full max-w-2xl">
-            {/* Mobile header */}
-            <div className="lg:hidden text-center mb-8">
-              <div className="flex items-center justify-center gap-4 mb-4">
+        <div className="flex w-full items-center justify-center px-4 py-8 sm:px-6 lg:w-1/2 lg:px-10 lg:py-12">
+          <div className="w-full max-w-xl">
+            <div className="mb-2 lg:hidden">
+              <BackButton href="/" text="Back to Home" />
+            </div>
+
+            <div className="mb-8 text-center lg:hidden">
+              <div className="mb-4 flex items-center justify-center gap-4">
                 <Dumbbell className="h-8 w-8 text-brand-green" />
                 <h1 className="text-3xl font-bold text-brand-green">EdgeFit-AI</h1>
               </div>
-              <h2 className="text-2xl font-bold text-brand-dark mb-2">Create an Account</h2>
+              <h2 className="mb-2 text-2xl font-bold text-brand-dark">Create an Account</h2>
               <p className="text-brand-dark/70">Sign up to start your fitness journey</p>
             </div>
 
-            <BackButton href="/" text="Back to Home" className="absolute top-4 left-4" />
-
-            <Card className="w-full shadow-lg border-0">
-              <CardHeader>
-                <CardTitle className="text-2xl text-center hidden lg:block">Create an Account</CardTitle>
-                <CardDescription className="text-center hidden lg:block">
+            <Card className="w-full rounded-[2rem] border border-brand-accent/15 bg-white/85 shadow-2xl shadow-brand-dark/10 backdrop-blur-sm">
+              <CardHeader className="space-y-3 pb-2">
+                <CardTitle className="hidden text-center text-3xl text-brand-dark lg:block">Create an Account</CardTitle>
+                <CardDescription className="hidden text-center text-brand-dark/70 lg:block">
                   Sign up to start your fitness journey with our AI assistant
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="lg:pt-4">
                 {isLoading && <LoadingSpinner fullScreen text="Creating account..." />}
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-5">
                   {errors.general && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-                      <p className="text-red-600 text-sm">{errors.general}</p>
+                    <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
+                      <p className="text-sm text-red-600">{errors.general}</p>
                     </div>
                   )}
-                  <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
-                    <Input
-                      id="username"
-                      name="username"
-                      type="text"
-                      placeholder="johndoe"
-                      value={formData.username}
-                      onChange={handleChange}
-                      className={`${errors.username ? "border-red-500" : ""} bg-white`}
-                    />
-                    {errors.username && <p className="text-red-500 text-sm">{errors.username}</p>}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="username" className="text-brand-dark">
+                        Username
+                      </Label>
+                      <Input
+                        id="username"
+                        name="username"
+                        type="text"
+                        placeholder="johndoe"
+                        value={formData.username}
+                        onChange={handleChange}
+                        className={`${errors.username ? "border-red-500" : ""} border-brand-accent/20 bg-white/90`}
+                      />
+                      {errors.username && <p className="text-sm text-red-500">{errors.username}</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="full_name" className="text-brand-dark">
+                        Full Name
+                      </Label>
+                      <Input
+                        id="full_name"
+                        name="full_name"
+                        type="text"
+                        placeholder="John Doe"
+                        value={formData.full_name}
+                        onChange={handleChange}
+                        className={`${errors.full_name ? "border-red-500" : ""} border-brand-accent/20 bg-white/90`}
+                      />
+                      {errors.full_name && <p className="text-sm text-red-500">{errors.full_name}</p>}
+                    </div>
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
+                    <Label htmlFor="email" className="text-brand-dark">
+                      Email
+                    </Label>
                     <Input
                       id="email"
                       name="email"
@@ -239,39 +249,30 @@ export default function SignupPage() {
                       placeholder="you@example.com"
                       value={formData.email}
                       onChange={handleChange}
-                      className={`${errors.email ? "border-red-500" : ""} bg-white`}
+                      className={`${errors.email ? "border-red-500" : ""} border-brand-accent/20 bg-white/90`}
                     />
-                    {errors.email && <p className="text-red-500 text-sm">{errors.email}</p>}
+                    {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
                   </div>
+                  
                   <div className="space-y-2">
-                    <Label htmlFor="full_name">Full Name</Label>
-                    <Input
-                      id="full_name"
-                      name="full_name"
-                      type="text"
-                      placeholder="John Doe"
-                      value={formData.full_name}
-                      onChange={handleChange}
-                      className={`${errors.full_name ? "border-red-500" : ""} bg-white`}
-                    />
-                    {errors.full_name && <p className="text-red-500 text-sm">{errors.full_name}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Password</Label>
+                    <Label htmlFor="password" className="text-brand-dark">
+                      Password
+                    </Label>
                     <div className="relative">
                       <Input
                         id="password"
                         name="password"
                         type={showPassword ? "text" : "password"}
-                        placeholder="••••••••"
+                        placeholder="Enter your password"
                         value={formData.password}
                         onChange={handleChange}
-                        className={`${errors.password ? "border-red-500" : ""} bg-white`}
+                        className={`${errors.password ? "border-red-500" : ""} border-brand-accent/20 bg-white/90 pr-12`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? (
                           <EyeOff className="h-5 w-5 text-gray-400" />
@@ -280,24 +281,27 @@ export default function SignupPage() {
                         )}
                       </button>
                     </div>
-                    {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
+                    {errors.password && <p className="text-sm text-red-500">{errors.password}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <Label htmlFor="confirmPassword" className="text-brand-dark">
+                      Confirm Password
+                    </Label>
                     <div className="relative">
                       <Input
                         id="confirmPassword"
                         name="confirmPassword"
                         type={showConfirmPassword ? "text" : "password"}
-                        placeholder="••••••••"
+                        placeholder="Confirm your password"
                         value={formData.confirmPassword}
                         onChange={handleChange}
-                        className={`${errors.confirmPassword ? "border-red-500" : ""} bg-white`}
+                        className={`${errors.confirmPassword ? "border-red-500" : ""} border-brand-accent/20 bg-white/90 pr-12`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3"
+                        aria-label={showConfirmPassword ? "Hide password confirmation" : "Show password confirmation"}
                       >
                         {showConfirmPassword ? (
                           <EyeOff className="h-5 w-5 text-gray-400" />
@@ -306,9 +310,9 @@ export default function SignupPage() {
                         )}
                       </button>
                     </div>
-                    {errors.confirmPassword && <p className="text-red-500 text-sm">{errors.confirmPassword}</p>}
+                    {errors.confirmPassword && <p className="text-sm text-red-500">{errors.confirmPassword}</p>}
                   </div>
-                  <div className="flex items-start space-x-2">
+                  <div className="flex items-start gap-3 rounded-2xl border border-brand-accent/15 bg-brand-light/60 p-4">
                     <Checkbox
                       id="terms"
                       checked={formData.agreeTerms}
@@ -316,28 +320,28 @@ export default function SignupPage() {
                       className={errors.agreeTerms ? "border-red-500" : ""}
                     />
                     <div className="grid gap-1.5 leading-none">
-                      <Label htmlFor="terms" className="text-sm font-normal">
+                      <Label htmlFor="terms" className="text-sm font-normal text-brand-dark">
                         I agree to the{" "}
-                        <Link href="#" className="text-brand-green hover:text-green-700 underline">
+                        <Link href="#" className="text-brand-green underline hover:text-green-700">
                           Terms of Service
                         </Link>{" "}
                         and{" "}
-                        <Link href="#" className="text-brand-green hover:text-green-700 underline">
+                        <Link href="#" className="text-brand-green underline hover:text-green-700">
                           Privacy Policy
                         </Link>
                       </Label>
-                      {errors.agreeTerms && <p className="text-red-500 text-sm">{errors.agreeTerms}</p>}
+                      {errors.agreeTerms && <p className="text-sm text-red-500">{errors.agreeTerms}</p>}
                     </div>
                   </div>
-                  <Button type="submit" className="w-full bg-brand-green hover:bg-green-700" disabled={isLoading}>
+                  <Button type="submit" className="w-full bg-brand-green py-6 text-base font-semibold hover:bg-green-700" disabled={isLoading}>
                     {isLoading ? "Creating account..." : "Create Account"}
                   </Button>
                 </form>
               </CardContent>
-              <CardFooter className="flex justify-center">
-                <p className="text-sm text-gray-500">
+              <CardFooter className="flex justify-center pb-6">
+                <p className="text-sm text-brand-dark/65">
                   Already have an account?{" "}
-                  <Link href="/login" className="text-brand-green hover:text-green-700 font-medium">
+                  <Link href="/login" className="font-medium text-brand-green hover:text-green-700">
                     Login
                   </Link>
                 </p>

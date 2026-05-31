@@ -1,15 +1,17 @@
 "use client"
 
-import React, { useState } from "react"
+import type React from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { toast } from "react-hot-toast"
 import { Dumbbell, Eye, EyeOff } from "lucide-react"
+import { toast } from "react-hot-toast"
+
+import { login, ApiError } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card" 
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { BackButton } from "@/components/BackButton"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 
@@ -19,7 +21,6 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({
     username: "",
     password: "",
-    rememberMe: false,
   })
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
@@ -30,20 +31,13 @@ export default function LoginPage() {
       ...prev,
       [name]: value,
     }))
-    // Clear error when user starts typing
+
     if (errors[name]) {
       setErrors((prev) => ({
         ...prev,
         [name]: "",
       }))
     }
-  }
-
-  const handleCheckboxChange = (checked: boolean) => {
-    setFormData((prev) => ({
-      ...prev,
-      rememberMe: checked,
-    }))
   }
 
   const validateForm = () => {
@@ -66,97 +60,92 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!validateForm()) return
+    if (!validateForm()) {
+      return
+    }
+
     setIsLoading(true)
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Login failed")
-      }
-
-      // Store token and user data
-      localStorage.setItem("token", data.access_token)
-      localStorage.setItem("user", JSON.stringify(data.user))
-
-      // If remember me is checked, store the token in localStorage with a longer expiry
-      if (formData.rememberMe) {
-        const expiryDate = new Date()
-        expiryDate.setDate(expiryDate.getDate() + 30) // 30 days from now
-        localStorage.setItem("tokenExpiry", expiryDate.toISOString())
-      }
-
+      await login(formData)
       toast.success("Login successful!")
       router.push("/dashboard")
     } catch (error) {
       console.error("Login error:", error)
-      toast.error(error instanceof Error ? error.message : "Login failed")
+
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          setErrors({ password: error.message })
+          toast.error(error.message)
+          return
+        }
+        toast.error(error.message)
+        return
+      }
+
+      toast.error("Login failed")
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-brand-light">
-      <div className="flex flex-col lg:flex-row min-h-screen">
-        {/* Image Section - Hidden on mobile */}
-        <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-green/20 to-brand-accent/20 z-10"></div>
+    <div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,rgba(42,157,143,0.12),transparent_28%),radial-gradient(circle_at_top_right,rgba(92,184,92,0.1),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7fbf7_100%)]">
+      <div className="flex min-h-dvh flex-col lg:flex-row">
+        <div className="fixed top-6 left-8 z-50 hidden lg:block">
+          <BackButton href="/" text="Back to Home" />
+        </div>
+
+        <div className="relative hidden overflow-hidden border-r border-white/10 bg-brand-dark lg:flex lg:w-1/2">
           <img
-            src="https://images.unsplash.com/photo-1576678927484-cc907957088c?w=800&h=1200&fit=crop&crop=center"
+            src="https://images.unsplash.com/photo-1576678927484-cc907957088c?w=1200&h=1600&fit=crop&crop=center"
             alt="Person starting their fitness journey"
-            className="w-full h-screen object-cover"
+            className="h-dvh w-full object-cover opacity-70"
           />
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50">
-            <div className="text-center text-white p-8">
-              <h1 className="text-5xl font-bold mb-8 drop-shadow-lg">
-                Welcome Back!
-              </h1>
-              <p className="text-xl drop-shadow-lg italic w-[80%] mx-auto">
-                Continue your fitness journey with EdgeFit's AI-powered workouts and nutrition plans.
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-green/35 via-black/35 to-brand-dark/80" />
+          <div className="absolute inset-0 z-20 flex items-center justify-center p-12">
+            <div className="max-w-xl rounded-[2rem] border border-white/15 bg-white/10 p-8 text-center text-white shadow-2xl backdrop-blur-md">
+              <div className="mb-5 inline-flex rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium">
+                Protected sign in
+              </div>
+              <h1 className="text-5xl font-bold tracking-tight drop-shadow-lg">Welcome back</h1>
+              <p className="mt-5 text-lg leading-8 text-white/85">
+                Continue your fitness journey with clear guidance, a calmer dashboard, and an AI assistant built for momentum.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Form Section */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center py-8 px-12 md:px-16 xl:p-20">
-          <div className="w-full max-w-2xl">
-            {/* Mobile header */}
-            <div className="lg:hidden text-center mb-8">
-              <div className="flex items-center justify-center gap-4 mb-4">
+        <div className="flex w-full items-center justify-center px-4 py-8 sm:px-6 lg:w-1/2 lg:px-10 lg:py-12">
+          <div className="w-full max-w-xl">
+            <div className="mb-6 lg:hidden">
+              <BackButton href="/" text="Back to Home" />
+            </div>
+
+            <div className="mb-8 text-center lg:hidden">
+              <div className="mb-4 flex items-center justify-center gap-4">
                 <Dumbbell className="h-8 w-8 text-brand-green" />
                 <h1 className="text-3xl font-bold text-brand-green">EdgeFit-AI</h1>
               </div>
-              <h2 className="text-2xl font-bold text-brand-dark mb-2">Sign In</h2>
+              <h2 className="mb-2 text-2xl font-bold text-brand-dark">Sign In</h2>
               <p className="text-brand-dark/70">Welcome back to your fitness journey</p>
             </div>
 
-            {/* Back to Home */}
-            <BackButton href="/" text="Back to Home" className="absolute top-4 left-4"/>
-
-            <Card className="w-full shadow-lg border-0">
-              <CardHeader>
-                <CardTitle className="text-2xl text-center hidden lg:block">Sign In</CardTitle>
-                <CardDescription className="text-center hidden lg:block">
+            <Card className="w-full rounded-[2rem] border border-brand-accent/15 bg-white/85 shadow-2xl shadow-brand-dark/10 backdrop-blur-sm">
+              <CardHeader className="space-y-3 pb-2">
+                <CardTitle className="hidden text-center text-3xl text-brand-dark lg:block">Sign In</CardTitle>
+                <CardDescription className="hidden text-center text-brand-dark/70 lg:block">
                   Welcome back to your fitness journey
                 </CardDescription>
               </CardHeader>
 
-              <CardContent>
+              <CardContent className="pt-6">
                 {isLoading && <LoadingSpinner fullScreen text="Signing in..." />}
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
+                    <Label htmlFor="username" className="text-brand-dark">
+                      Username
+                    </Label>
                     <Input
                       id="username"
                       name="username"
@@ -164,26 +153,29 @@ export default function LoginPage() {
                       placeholder="johndoe"
                       value={formData.username}
                       onChange={handleChange}
-                      className={`${errors.username ? "border-red-500" : ""} bg-white`}
+                      className={`${errors.username ? "border-red-500" : ""} border-brand-accent/20 bg-white/90`}
                     />
-                    {errors.username && <p className="text-red-500 text-sm">{errors.username}</p>}
+                    {errors.username && <p className="text-sm text-red-500">{errors.username}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="password">Password</Label>
+                    <Label htmlFor="password" className="text-brand-dark">
+                      Password
+                    </Label>
                     <div className="relative">
                       <Input
                         id="password"
                         name="password"
                         type={showPassword ? "text" : "password"}
-                        placeholder="••••••••"
+                        placeholder="Enter your password"
                         value={formData.password}
                         onChange={handleChange}
-                        className={`${errors.password ? "border-red-500" : ""} bg-white`}
+                        className={`${errors.password ? "border-red-500" : ""} border-brand-accent/20 bg-white/90 pr-12`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? (
                           <EyeOff className="h-5 w-5 text-gray-400" />
@@ -192,18 +184,18 @@ export default function LoginPage() {
                         )}
                       </button>
                     </div>
-                    {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
+                    {errors.password && <p className="text-sm text-red-500">{errors.password}</p>}
                   </div>
-                  
-                  <Button type="submit" className="w-full bg-brand-green hover:bg-green-700" disabled={isLoading}>
+
+                  <Button type="submit" className="w-full bg-brand-green py-6 text-base font-semibold hover:bg-green-700" disabled={isLoading}>
                     {isLoading ? "Signing in..." : "Sign In"}
                   </Button>
                 </form>
               </CardContent>
-              <CardFooter className="flex justify-center">
-                <p className="text-sm text-gray-500">
+              <CardFooter className="flex justify-center pb-6">
+                <p className="text-sm text-brand-dark/65">
                   Don&apos;t have an account?{" "}
-                  <Link href="/signup" className="text-brand-green hover:text-green-700 font-medium">
+                  <Link href="/signup" className="font-medium text-brand-green hover:text-green-700">
                     Sign up
                   </Link>
                 </p>

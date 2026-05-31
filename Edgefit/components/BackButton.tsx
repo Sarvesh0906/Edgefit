@@ -25,18 +25,18 @@ export const BackButton = ({
   }
 
   return (
-    <Link 
-      href={href} 
-      onClick={onClick}
-      className={`flex items-center text-brand-green hover:text-brand-green/80 transition-all duration-300 transform hover:-translate-x-1 z-50 ${className || ''}`}
+    <Button
+      asChild
+      variant={variant === 'outline' ? 'outline' : 'default'}
+      className={`flex items-center w-fit transition-all duration-300 transform hover:-translate-x-1 z-50 ${buttonStyles[variant]} ${className || ''}`}
     >
-      <Button 
-        variant={variant === 'outline' ? 'outline' : 'default'}
-        className={`${buttonStyles[variant]} transition-all duration-300`}
+      <Link
+        href={href}
+        onClick={onClick}
       >
         {showArrow && <ArrowLeft className="h-5 w-5" />}
         <span className="hidden sm:inline ml-2">{text}</span>
-      </Button>
-    </Link>
+      </Link>
+    </Button>
   )
 } 
